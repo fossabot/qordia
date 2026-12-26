@@ -3,7 +3,7 @@ import { createDemo } from '../../src/demo/demo';
 import { MANIFEST, MODULE, REFUSED } from '../../src/figures';
 import { REPOSITORY } from '../../src/links';
 import AgentDesk from './AgentDesk.vue';
-import ChannelRing from './ChannelRing.vue';
+import ChannelDot from './ChannelDot.vue';
 import CodeFigure from './CodeFigure.vue';
 import DemoDesk from './DemoDesk.vue';
 import OneClick from './OneClick.vue';
@@ -47,7 +47,7 @@ function onReach({ target }: Event): void {
     <!-- What the page's own cord reaches: the parts that hear the desk above. -->
     <div class="live" @pointerover="onReach" @focusin="onReach">
       <section class="band wrap">
-        <ChannelRing class="tap" :channel="1" on aria-hidden="true" />
+        <ChannelDot class="tap" :channel="1" aria-hidden="true" />
         <h2>What one click does</h2>
         <p>
           The red line is channel 1. This page is a window on it too, so what's beside the line
@@ -75,7 +75,7 @@ function onReach({ target }: Event): void {
 
       <div class="panel">
         <section id="agents" class="band wrap">
-          <ChannelRing class="tap" :channel="1" on aria-hidden="true" />
+          <ChannelDot class="tap" :channel="1" aria-hidden="true" />
           <h2>An AI agent is one more app, on a shorter leash.</h2>
           <div class="columns">
             <div class="stack beside">
@@ -228,8 +228,17 @@ function onReach({ target }: Event): void {
         </div>
         <div class="photos">
           <figure>
-            <img src="/photos/dock.png" width="52" height="1392" alt="" loading="lazy" />
-            <figcaption>The dock</figcaption>
+            <img
+              src="/photos/dock.png"
+              width="432"
+              height="52"
+              alt="A short bar with a button for each of four apps, then search, notifications and settings. Two apps are open, and one of those shows its two windows."
+              loading="lazy"
+            />
+            <figcaption>
+              The dock, with a line under each open app and the two windows of one, each with its
+              channel
+            </figcaption>
           </figure>
           <figure>
             <img
@@ -589,10 +598,11 @@ function onReach({ target }: Event): void {
 }
 
 .tap {
+  --size: 26px;
+
   position: absolute;
   top: calc(var(--space) + 0.5 * var(--h2) - 13px);
   left: calc(var(--edge) / 2 - 13px);
-  background: var(--paper);
 }
 
 /* What the desk says, on its way down the cord. */
@@ -632,11 +642,7 @@ function onReach({ target }: Event): void {
   }
 }
 
-.panel .tap {
-  background: var(--panel);
-}
-
-/* Where the margin is narrower than the ring. */
+/* Where the margin is narrower than the dot. */
 @media (max-width: 560px) {
   .tap {
     left: 1px;
@@ -769,21 +775,16 @@ h2 {
 
 .photos {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
   gap: 24px;
-}
-
-.photos figure:last-child {
-  grid-column: 1 / -1;
 }
 
 @media (min-width: 1080px) {
   .photos {
-    grid-template-columns: auto minmax(0, 560fr) minmax(0, 621fr);
+    grid-template-columns: minmax(0, 560fr) minmax(0, 621fr);
   }
 
-  .photos figure:last-child {
-    grid-column: auto;
+  .photos figure:first-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -795,6 +796,10 @@ h2 {
   object-fit: cover;
   object-position: top left;
   border: 1px solid rgb(255 255 255 / 25%);
+}
+
+.photos figure:first-child img {
+  height: auto;
 }
 
 .photos figcaption {

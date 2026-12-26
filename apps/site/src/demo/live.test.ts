@@ -23,7 +23,7 @@ it.each(DESKS)('windows on the same channel hear each other, on $name', async (d
   await live.say(third);
   expect(heard).toEqual([]);
 
-  // A window that the dock moves hears what is said from then on, and not what it missed.
+  // A window that the user moves hears what is said from then on, and not what it missed.
   await live.join('three', 3);
   expect(heard).toEqual([]);
   await live.say(first);

@@ -46,7 +46,7 @@ h1 {
   letter-spacing: -0.025em;
 }
 
-/* The colours these channels have in Qordia's dock. No other part of the site is as bright. */
+/* The colours of these channels. No other part of the site is as bright. */
 [data-channel='1'] {
   --channel: #ff3b25;
 }

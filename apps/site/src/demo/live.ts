@@ -23,7 +23,7 @@ export interface Answer {
 export interface LiveDesk {
   /** Has the first window broadcast `row`, and resolves once every window has had time to hear. */
   say(row: string): Promise<void>;
-  /** Puts `window` on a user channel, as a click in the dock does. */
+  /** Puts `window` on a user channel, as the menu of its dot does. */
   join(window: Window, channel: number): Promise<void>;
   /** Uses `tool` as the desk's agent. */
   ask(tool: string): Promise<Answer>;
@@ -48,7 +48,7 @@ export async function startDesk(
     import('@qordia/protocol'),
   ]);
   const running = await createDesk(manifest(desk));
-  // Unlike `fdc3.joinUserChannel`, the dock's call does not bring what was last said there.
+  // Unlike `fdc3.joinUserChannel`, that menu does not bring what was last said there.
   const move = async (app: TestApp, channel: number): Promise<void> => {
     const { instanceId } = await app.windows.current();
     await app.channels.join(instanceId, user(channel));

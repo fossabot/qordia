@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 
 import type { DemoControls } from '../../src/demo/demo';
-import { DESKS, WINDOWS } from '../../src/demo/desks';
-import ChannelRing from './ChannelRing.vue';
+import { DESKS, WINDOWS, type Window } from '../../src/demo/desks';
+import ChannelDot from './ChannelDot.vue';
 
 const { controls } = defineProps<{ controls: DemoControls }>();
 const { demo, open, pick, join } = controls;
@@ -21,17 +21,26 @@ function line(past: number[]): string {
     .join(' ');
 }
 
-/** A cord from each window to the next one on the same channel. */
-const cords = computed(() => {
-  const at = WINDOWS.map((window) => demo.on[window]);
-  return [
-    { from: 0, to: 1, joined: at[0] === at[1] },
-    { from: 1, to: 2, joined: at[1] === at[2] },
-    { from: 0, to: 2, joined: at[0] === at[2] && at[1] !== at[0] },
-  ]
-    .filter(({ joined }) => joined)
-    .map(({ from, to }) => ({ from, span: to - from, channel: at[from] ?? 1 }));
-});
+/** What a cord can join, from the top down. The third window's comes in above the second one. */
+const ENDS = ['one', 'three', 'two', 'page'] as const;
+
+/** The cords of each channel, each from something on it to the next thing down that is too. */
+const cords = computed(() =>
+  CHANNELS.flatMap((channel) => {
+    const on = ENDS.filter((end) => (end === 'page' ? 1 : demo.on[end]) === channel);
+    const said = demo.flash > 0 && demo.on.one === channel;
+    return on.slice(1).map((to, at) => ({ from: on[at] ?? to, to, channel, said }));
+  }),
+);
+/** The cord that joins the third window, if one does. */
+const third = computed(() =>
+  cords.value.find(({ from, to }) => from === 'three' || to === 'three'),
+);
+
+/** Brings `window` to the front, as its button in the dock does. */
+function raise(window: Window): void {
+  document.getElementById(`window-${window}`)?.focus();
+}
 </script>
 
 <template>
@@ -49,13 +58,49 @@ const cords = computed(() => {
       </button>
     </div>
 
-    <div class="windows">
-      <div v-for="window in WINDOWS" :key="window" class="window">
+    <div class="stage">
+      <div
+        v-for="window in WINDOWS"
+        :id="`window-${window}`"
+        :key="window"
+        class="window"
+        :class="window"
+        role="group"
+        tabindex="-1"
+        :aria-label="demo.desk.titles[window]"
+      >
         <div class="title">
+          <button
+            type="button"
+            class="channel"
+            :popovertarget="`channels-${window}`"
+            :aria-label="`${demo.desk.titles[window]} is on channel ${String(demo.on[window])}. Change channel`"
+          >
+            <ChannelDot :channel="demo.on[window]" />
+          </button>
           {{ demo.desk.titles[window] }}
           <svg width="74" height="10" viewBox="0 0 74 10" aria-hidden="true">
             <path d="M0 5.5h10M32.5 .5h9v9h-9zM64 .5l9 9M73 .5l-9 9" />
           </svg>
+          <div
+            :id="`channels-${window}`"
+            popover
+            class="menu"
+            role="group"
+            :aria-label="`Channel of ${demo.desk.titles[window]}`"
+          >
+            <button
+              v-for="channel in CHANNELS"
+              :key="channel"
+              type="button"
+              :aria-pressed="demo.on[window] === channel"
+              :popovertarget="`channels-${window}`"
+              popovertargetaction="hide"
+              @click="join(window, channel)"
+            >
+              <ChannelDot :channel="channel" aria-hidden="true" /> Channel {{ channel }}
+            </button>
+          </div>
         </div>
         <div v-if="window === 'one'" class="scroll">
           <table>
@@ -112,57 +157,41 @@ const cords = computed(() => {
           </div>
         </div>
       </div>
-    </div>
 
-    <p class="status" role="status">{{ demo.said }}</p>
+      <p class="status" role="status">{{ demo.said }}</p>
 
-    <div class="dock">
-      <div class="here">
-        <span class="owner">This page</span>
-        <ChannelRing :channel="1" on />
-      </div>
-      <div class="channels">
-        <div
+      <p class="page"><ChannelDot :channel="1" /> This page</p>
+      <div class="dock" role="group" aria-label="Dock">
+        <button
           v-for="window in WINDOWS"
           :key="window"
-          class="entry"
-          role="group"
-          :aria-label="`${demo.desk.titles[window]}, channel`"
+          type="button"
+          :aria-label="`${demo.desk.titles[window]}, open`"
+          @click="raise(window)"
         >
-          <span class="owner" aria-hidden="true">{{ demo.desk.titles[window] }}</span>
-          <button
-            v-for="channel in CHANNELS"
-            :key="channel"
-            type="button"
-            :aria-label="`Channel ${String(channel)}`"
-            :aria-pressed="demo.on[window] === channel"
-            @click="join(window, channel)"
-          >
-            <ChannelRing :channel="channel" :on="demo.on[window] === channel" />
-          </button>
-        </div>
-        <svg
-          v-for="{ from, span, channel } in cords"
-          :key="`${String(from)} ${String(span)}`"
-          class="cord"
-          viewBox="0 0 100 40"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          :data-channel="channel"
-          :style="{ '--from': from, '--span': span, '--at': channel }"
-        >
-          <path d="M0 0C0 46 100 46 100 0" />
-          <path
-            v-if="demo.flash > 0 && demo.on.one === channel"
-            :key="demo.flash"
-            class="said"
-            d="M0 0C0 46 100 46 100 0"
-          />
-        </svg>
+          {{ demo.desk.titles[window].charAt(0) }}
+        </button>
       </div>
+
+      <i
+        v-for="{ from, to, channel, said } in cords"
+        :key="`${from} ${to} ${said ? String(demo.flash) : ''}`"
+        class="cord"
+        :class="[`from-${from}`, `to-${to}`, { said }]"
+        :data-channel="channel"
+        aria-hidden="true"
+      />
+      <i
+        v-if="third"
+        :key="third.said ? demo.flash : 0"
+        class="cord across"
+        :class="{ said: third.said }"
+        :data-channel="third.channel"
+        aria-hidden="true"
+      />
       <!-- The page's own cord, which goes on down its margin to what listens there. -->
       <svg
-        class="cord leaving"
+        class="leaving"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -182,8 +211,6 @@ const cords = computed(() => {
 
 <style scoped>
 .desk {
-  --dot: 36px;
-
   container-type: inline-size;
 }
 
@@ -218,10 +245,13 @@ button {
   text-underline-offset: 5px;
 }
 
-.windows {
+/* The windows, with a row between them for the cord to the third, then what was said, and the dock. */
+.stage {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  grid-template: auto 14px auto auto auto / repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  isolation: isolate;
 }
 
 .window {
@@ -238,24 +268,90 @@ button {
     sans-serif;
 }
 
-.window:first-child {
-  grid-column: 1 / -1;
+.one {
+  grid-area: 1 / 1 / auto / -1;
+}
+
+.two {
+  grid-area: 3 / 1;
+}
+
+.three {
+  grid-area: 3 / 2;
+}
+
+/* The window in front. */
+.window:focus {
+  outline: 2px solid #6ea5ff;
+  outline-offset: 2px;
 }
 
 .title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 33px;
-  padding: 0 12px;
+  box-sizing: border-box;
+  height: 34px;
+  padding-right: 12px;
   border-bottom: 1px solid #dfe5e6;
   background: #eef2f2;
   font-size: 13px;
+  anchor-scope: --channel;
+}
+
+/* Bigger than the dot in it, which is as small as in a real title bar. */
+.channel {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  anchor-name: --channel;
 }
 
 .title svg {
+  margin-left: auto;
   fill: none;
   stroke: currentcolor;
+}
+
+.menu {
+  padding: 4px;
+  border: 1px solid #c5cdd3;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+  font-size: 14px;
+}
+
+/* Under its dot, or in the middle of the screen in a browser that cannot place it there. */
+@supports (top: anchor(bottom)) {
+  .menu {
+    position: absolute;
+    inset: auto;
+    top: anchor(--channel bottom);
+    left: anchor(--channel left);
+    margin: 0 0 0 8px;
+  }
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px 0 10px;
+  border-radius: 5px;
+}
+
+.menu button:hover {
+  background: #eef2f2;
+}
+
+.menu [aria-pressed='true'] {
+  background: #d8e7fb;
 }
 
 table {
@@ -374,88 +470,156 @@ li {
 
 .status {
   /* Room for the longest of what is said, so that a click never moves the page. */
+  grid-area: 4 / 1 / auto / -1;
   min-height: 3.2em;
   margin-top: 16px;
   line-height: 1.5;
 }
 
-/* Qordia's dock, at the bottom edge, with a ring for each window's channel. */
-.dock {
-  position: relative;
+/* The page, which has its dot where a window has it. */
+.page {
+  grid-area: 5 / 1;
   display: flex;
-  margin-top: 10px;
-  margin-bottom: 34px;
-  padding: 10px 0 8px;
-  border-radius: 6px;
-  background: var(--deep);
-}
-
-.here {
-  display: grid;
-  flex: none;
-  justify-items: center;
-  align-content: space-between;
-  width: 92px;
-  padding-bottom: 9px;
-  border-right: 1px solid rgb(255 255 255 / 22%);
-}
-
-.channels {
-  position: relative;
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.entry {
-  display: grid;
-  grid-template-columns: repeat(3, var(--dot));
-  justify-content: center;
-}
-
-.owner {
-  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  margin: 10px 0 34px;
+  padding-left: 12px;
   font-size: 15px;
-  line-height: 20px;
   font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
 }
 
-.entry button {
-  display: grid;
-  place-items: center;
-  height: 44px;
+.page > :first-child {
+  z-index: 2;
 }
 
-.entry button:not([aria-pressed='true'], :hover) {
-  color: var(--soft);
+/* Qordia's dock as it floats: a grip, and a button for each app with a line under it, as it is open. */
+.dock {
+  display: flex;
+  grid-area: 5 / 1 / auto / -1;
+  gap: 4px;
+  justify-self: center;
+  margin: 10px 0 34px;
+  padding: 4px 6px 4px 28px;
+  border-radius: 8px;
+  background: #1b1d21;
+  color: #e6e8eb;
 }
 
-.cord {
+.dock::before {
   position: absolute;
-  top: calc(100% - 9px);
-  left: calc(100% / 6 + var(--from) * 100% / 3 + (var(--at) - 2) * var(--dot));
-  width: calc(var(--span) * 100% / 3);
-  height: 40px;
-  overflow: visible;
+  width: 18px;
+  height: 44px;
+  margin-left: -22px;
+  background: radial-gradient(#a5aeb8 1px, transparent 1.5px) center / 6px 6px;
+  content: '';
+}
+
+.dock button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  font:
+    600 15px 'Segoe UI Variable Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+
+.dock button:hover {
+  background: #2f333a;
+}
+
+.dock button::after {
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: #6ea5ff;
+  content: '';
+}
+
+/*
+ * A cord leaves one dot to the left, goes down beside the windows and comes back to the next.
+ * `--lane` is how far beside them, `--from` how far into its first row it starts, and `--to` how far
+ * into the row after its last one it ends.
+ */
+.cord {
+  --lane: 8px;
+  --from: 17px;
+  --to: 17px;
+
+  z-index: 1;
+  box-sizing: border-box;
+  grid-column: 1;
+  width: calc(var(--lane) + 24px);
+  margin: calc(var(--from) - 2px) 0 calc(-2px - var(--to)) calc(-2px - var(--lane));
+  border: 4px solid var(--channel);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
   pointer-events: none;
 }
 
-.channels .cord {
-  top: calc(100% - 9px);
+.cord[data-channel='1'] {
+  --lane: 18px;
+}
+
+.from-one {
+  grid-row-start: 1;
+}
+
+.from-three {
+  --from: 7px;
+
+  grid-row-start: 2;
+}
+
+.from-two {
+  grid-row-start: 3;
+}
+
+.to-three {
+  --to: 7px;
+
+  grid-row-end: 2;
+}
+
+.to-two {
+  grid-row-end: 3;
+}
+
+.to-page {
+  --to: 36px;
+
+  grid-row-end: 5;
+}
+
+/* The rest of the way to the third window, between the others and down to its dot. */
+.across {
+  grid-row: 2 / 3;
+  width: auto;
+  margin: 5px -44px -17px 20px;
+  border-right: 4px solid var(--channel);
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0 14px 0 0;
 }
 
 /* `--reach` is how far left of the desk the page's cord goes, and `--end` how far below it. */
 .leaving {
-  top: calc(100% - 17px);
-  right: calc(100% - 46px);
-  left: auto;
-  width: calc(46px + var(--reach));
-  height: calc(17px + 34px + var(--end));
+  position: absolute;
+  top: calc(100% - 52px);
+  right: calc(100% - 22px);
+  width: calc(22px + var(--reach));
+  height: calc(52px + var(--end));
+  overflow: visible;
+  pointer-events: none;
 }
 
-.cord path {
+.leaving path {
   fill: none;
   stroke: var(--channel);
   stroke-linecap: round;
@@ -463,25 +627,20 @@ li {
   vector-effect: non-scaling-stroke;
 }
 
-.cord .said {
-  opacity: 0;
-  stroke: #fff;
+.said {
   animation: said 700ms ease-out;
 }
 
 @keyframes said {
   0%,
   40% {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
+    border-color: #fff;
+    stroke: #fff;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cord .said {
+  .said {
     animation: none;
   }
 }
@@ -493,21 +652,21 @@ li {
 }
 
 @container (max-width: 460px) {
-  .desk > * {
-    --dot: 29px;
+  /* The margin is narrow here, and the page's cord goes down it in line with this one. */
+  .cord {
+    --lane: 4px;
   }
 
-  .here {
-    width: 66px;
+  .cord[data-channel='1'] {
+    --lane: 10px;
   }
 
-  .leaving {
-    right: calc(100% - 33px);
-    width: calc(33px + var(--reach));
+  .dock {
+    justify-self: end;
   }
 
-  .owner {
-    font-size: 13px;
+  .title svg {
+    width: 46px;
   }
 
   .status {

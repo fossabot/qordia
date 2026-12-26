@@ -47,7 +47,7 @@ function opened(desk: DemoDesk): Demo {
     heard: undefined,
     answer: undefined,
     on: { one: 1, two: 1, three: 1 },
-    said: `Every window is on channel 1. Click a ${row}, then put ${titles.two} on channel 2 and click another.`,
+    said: `Every window is on channel 1. Click a ${row}, then move ${titles.two} to channel 2 with its red dot and click another.`,
     flash: 0,
   };
 }
