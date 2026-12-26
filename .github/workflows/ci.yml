@@ -263,12 +263,12 @@ jobs:
       - name: Create, run and package a desk
         run: node tools/create/run.mjs ${{ runner.temp }}/release
 
-  # Slow, and only for crates that do not depend on the OS, so it runs on one. It takes half as long
-  # again on some runners as on others.
+  # Slow, and only for crates that do not depend on the OS, so it runs on one. It takes under 40 minutes
+  # on some runners and over an hour on others.
   miri:
     needs: typescript
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
 
