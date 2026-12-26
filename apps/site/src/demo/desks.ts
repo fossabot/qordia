@@ -188,7 +188,7 @@ export function manifest(desk: DemoDesk): PlatformManifest {
     details: { url: `${appId}.html` },
     ...more,
   });
-  // What the dock has, to put windows on channels.
+  // To move to the channel the visitor picks for it.
   const moves: Partial<App> = { permissions: ['channels.manage'] };
   return {
     platform: { id: 'demo', name: 'Demo' },
