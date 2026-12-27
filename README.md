@@ -1,4 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="apps/site/public/brand/qordia-wordmark-dark.svg"><img src="apps/site/public/brand/qordia-wordmark-light.svg" alt="Qordia" height="64"></picture>
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fqordia%2Fqordia.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fqordia%2Fqordia?ref=badge_shield)
+
 
 Qordia is a free, open-source program for Windows. It runs your company's web apps side by side, each
 in its own window, and links them through [FDC3 3.0](docs/fdc3.md), so that when you pick a customer
@@ -82,3 +84,6 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
 this project by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without
 any additional terms or conditions.
+
+
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fqordia%2Fqordia.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Fqordia%2Fqordia?ref=badge_large)
